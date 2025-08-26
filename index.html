@@ -1,0 +1,1438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+  <title>Smart Connect — Device Hub</title>
+  <meta name="theme-color" content="#0b1220" />
+  <style>
+    :root{
+      --bg-1:#0b1220;
+      --bg-2:#0f1a2d;
+      --bg-3:#0a0f1a;
+      --card:rgba(255,255,255,0.06);
+      --card-strong:rgba(255,255,255,0.1);
+      --muted:rgba(255,255,255,0.68);
+      --text:#f3f6ff;
+      --accent:#6ee7f2;
+      --accent-2:#a78bfa;
+      --accent-3:#22d3ee;
+      --green:#4ade80;
+      --red:#f87171;
+      --yellow:#facc15;
+      --shadow:0 10px 30px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.04);
+      --radius:16px;
+      --radius-sm:12px;
+      --glass-border:1px solid rgba(255,255,255,0.12);
+      --blur: blur(14px);
+      --slow: 480ms cubic-bezier(.2,.8,.2,1);
+      --fast: 200ms cubic-bezier(.2,.8,.2,1);
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      color:var(--text);
+      background:
+        radial-gradient(1200px 800px at -10% -10%, #2a3a6a10 0%, transparent 60%),
+        radial-gradient(1200px 800px at 110% 110%, #22d3ee10 0%, transparent 60%),
+        linear-gradient(160deg, var(--bg-1), var(--bg-2) 60%, var(--bg-3));
+      font: 15px/1.45 Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, Apple Color Emoji, Segoe UI Emoji;
+      overflow: hidden;
+    }
+
+    /* Layout */
+    #app{
+      display:grid;
+      grid-template-columns: 280px 1fr;
+      grid-template-rows: 64px 1fr;
+      grid-template-areas:
+        "sidebar topbar"
+        "sidebar main";
+      height:100vh;
+    }
+
+    .sidebar{
+      grid-area: sidebar;
+      position:relative;
+      background: linear-gradient(180deg, rgba(255,255,255,0.05), rgba(255,255,255,0.02));
+      backdrop-filter: blur(16px);
+      border-right: var(--glass-border);
+      display:flex;
+      flex-direction:column;
+      padding:16px 14px;
+      gap:12px;
+    }
+    .brand{
+      display:flex; align-items:center; gap:10px;
+      padding:10px 12px; border-radius:12px;
+      background:linear-gradient(135deg, rgba(110,231,242,0.06), rgba(167,139,250,0.06));
+      border: var(--glass-border);
+      box-shadow: var(--shadow);
+      user-select:none;
+    }
+    .brand .logo{
+      width:36px; height:36px; border-radius:10px;
+      background: radial-gradient(circle at 30% 30%, #6ee7f2, #a78bfa);
+      position:relative; overflow:hidden;
+    }
+    .brand .logo::after{
+      content:""; position:absolute; left:-50%; top:-50%;
+      width:200%; height:200%;
+      background: conic-gradient(from 0deg, transparent, #ffffff20, transparent 60%);
+      animation: spin 6s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg)} }
+
+    .brand .title{
+      display:flex; flex-direction:column;
+    }
+    .brand .title b{ letter-spacing:0.2px }
+    .brand .badge{
+      font-size:11px; color:#c6dfff; opacity:.8;
+    }
+
+    .nav{
+      display:flex; flex-direction:column; gap:6px; margin-top:6px;
+    }
+    .nav button{
+      display:flex; align-items:center; gap:12px;
+      background:transparent; border:none; color:var(--text);
+      padding:10px 12px; border-radius:12px; cursor:pointer;
+      transition: background var(--fast), transform var(--fast);
+      outline: none;
+    }
+    .nav button:hover{ background: rgba(255,255,255,0.06) }
+    .nav button.active{
+      background: linear-gradient(90deg, rgba(110,231,242,0.15), rgba(167,139,250,0.15));
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.18);
+    }
+    .nav .icon{
+      width:22px; height:22px; display:grid; place-items:center;
+      color:#cdefff;
+    }
+    .spacer{ flex:1 }
+
+    .user{
+      margin-top:auto;
+      padding:12px; border-radius:12px; border: var(--glass-border);
+      background: rgba(255,255,255,0.05);
+      display:flex; align-items:center; gap:10px;
+    }
+    .avatar{
+      width:36px; height:36px; border-radius:50%;
+      background: radial-gradient(circle at 30% 30%, #ffffff, #9ed0ff);
+      position:relative;
+    }
+    .status-dot{
+      position:absolute; right:-1px; bottom:-1px;
+      width:12px; height:12px; border-radius:50%;
+      background: var(--green);
+      border: 2px solid #0b1220;
+      box-shadow: 0 0 0 3px #0b122000;
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse{
+      0%{ box-shadow: 0 0 0 0 #4ade8033 }
+      70%{ box-shadow: 0 0 0 8px #4ade8000 }
+      100%{ box-shadow: 0 0 0 0 #4ade8000 }
+    }
+
+    .topbar{
+      grid-area: topbar;
+      display:flex; align-items:center; gap:12px;
+      padding:10px 16px 10px 12px;
+      border-bottom: var(--glass-border);
+      background: linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.02));
+      backdrop-filter: blur(16px);
+    }
+    .search{
+      position:relative; flex:1;
+    }
+    .search input{
+      width:100%; padding:12px 42px; border-radius:12px;
+      border:1px solid rgba(255,255,255,0.14);
+      background: rgba(255,255,255,0.06);
+      color:var(--text); outline:none;
+      transition: transform var(--fast), border var(--fast), background var(--fast);
+    }
+    .search input:focus{
+      transform: translateY(-1px);
+      border-color: rgba(110,231,242,0.6);
+      background: rgba(255,255,255,0.08);
+      box-shadow: 0 0 0 6px rgba(110,231,242,0.12);
+    }
+    .search .i{ position:absolute; left:12px; top:50%; transform:translateY(-50%); opacity:.7 }
+    .actions{
+      display:flex; align-items:center; gap:8px;
+    }
+    .chip{
+      display:inline-flex; align-items:center; gap:8px;
+      padding:8px 12px; border-radius:999px;
+      border: var(--glass-border);
+      background: rgba(255,255,255,0.06);
+      cursor: default; user-select:none;
+    }
+    .btn{
+      display:inline-flex; align-items:center; gap:10px;
+      padding:10px 14px; border-radius:12px; border:none; cursor:pointer;
+      color:#061019; background: linear-gradient(180deg, #a8ebff, #6ee7f2);
+      box-shadow: var(--shadow);
+      transition: transform var(--fast), filter var(--fast);
+    }
+    .btn:hover{ transform: translateY(-1px) }
+    .btn.secondary{
+      color:var(--text); background: transparent; border:1px solid rgba(255,255,255,0.14);
+    }
+    .btn.ghost{
+      color:var(--text); background: rgba(255,255,255,0.06); border: var(--glass-border);
+    }
+    .toggle{
+      width:48px; height:28px; border-radius:999px; position:relative; background: rgba(255,255,255,0.1);
+      border: var(--glass-border); cursor:pointer;
+    }
+    .toggle .knob{
+      position:absolute; top:3px; left:3px; width:22px; height:22px; border-radius:50%;
+      background:#fff; transition:left var(--slow), background var(--slow), box-shadow var(--slow);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.35);
+    }
+    .toggle.active{ background: linear-gradient(90deg, #6ee7f2, #a78bfa) }
+    .toggle.active .knob{ left:23px; background:#061019 }
+
+    .main{
+      grid-area: main;
+      overflow:auto; position:relative;
+      padding: 18px;
+    }
+
+    .views{ display:grid; gap:18px }
+    .view{ display:none; animation: viewIn var(--slow) }
+    .view.active{ display:block }
+    @keyframes viewIn{
+      from{ opacity:0; transform: translateY(8px) scale(0.99) }
+      to{ opacity:1; transform: translateY(0) scale(1) }
+    }
+
+    .hero{
+      position:relative; overflow:hidden;
+      border: var(--glass-border); border-radius:var(--radius);
+      padding:22px; display:flex; gap:20px; align-items:center; justify-content:space-between;
+      background:
+        radial-gradient(600px 200px at 10% -20%, rgba(110,231,242,0.15), transparent 70%),
+        radial-gradient(600px 200px at 90% 120%, rgba(167,139,250,0.18), transparent 70%),
+        rgba(255,255,255,0.04);
+      box-shadow: var(--shadow);
+    }
+    .hero h1{
+      margin:0; font-size:28px; letter-spacing:0.3px;
+      background: linear-gradient(90deg, #cffafe, #c7b8ff, #cffafe);
+      -webkit-background-clip: text; background-clip:text; color:transparent;
+      background-size: 200% auto; animation: shimmer 10s linear infinite;
+    }
+    @keyframes shimmer { to{ background-position: 200% center } }
+    .hero p{ margin:6px 0 0; color: var(--muted) }
+    .hero .wave{
+      position:absolute; inset:-40% -10% auto -10%; height:120%;
+      background: radial-gradient(1000px 280px at 50% 0%, rgba(255,255,255,0.05), transparent 60%);
+      transform: rotate(-2deg);
+    }
+
+    .grid{
+      display:grid; gap:14px;
+      grid-template-columns: repeat(12, 1fr);
+    }
+    .col-3{ grid-column: span 3 }
+    .col-4{ grid-column: span 4 }
+    .col-6{ grid-column: span 6 }
+    .col-8{ grid-column: span 8 }
+    .col-12{ grid-column: span 12 }
+
+    .card{
+      background: rgba(255,255,255,0.05);
+      border: var(--glass-border);
+      border-radius:var(--radius);
+      box-shadow: var(--shadow);
+      padding:16px;
+      position:relative;
+      overflow:hidden;
+      transition: transform var(--fast), box-shadow var(--fast), background var(--fast);
+    }
+    .card:hover{ transform: translateY(-2px) }
+    .card .title{
+      display:flex; align-items:center; gap:10px; margin-bottom:8px;
+    }
+    .card .title .dot{
+      width:10px; height:10px; border-radius:50%;
+      background: var(--green); box-shadow: 0 0 8px #4ade8060;
+    }
+    .muted{ color: var(--muted) }
+    .big{
+      font-size:28px; font-weight:700; letter-spacing:0.3px;
+    }
+    .small{ font-size:12px; opacity:.9 }
+
+    .devices{
+      display:grid; gap:14px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    }
+    .device{
+      position:relative; overflow:hidden; cursor:pointer;
+      background: linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.03));
+      border: var(--glass-border); border-radius:16px; padding:14px;
+      transition: transform var(--fast), border var(--fast);
+    }
+    .device:hover{ transform: translateY(-3px); border-color: rgba(110,231,242,0.6) }
+    .device .row{ display:flex; justify-content:space-between; align-items:center }
+    .device .name{ font-weight:600 }
+    .device .badge{ font-size:11px; padding:4px 8px; border-radius:999px; border:1px solid rgba(255,255,255,0.18) }
+    .device .meta{ display:flex; gap:10px; color:var(--muted); font-size:12px; margin-top:8px }
+    .device .icon{
+      width:44px; height:44px; display:grid; place-items:center; border-radius:10px;
+      background: radial-gradient( circle at 30% 30%, #6ee7f233, #a78bfa22 );
+      border: 1px solid rgba(255,255,255,0.16);
+    }
+    .progress{
+      height:8px; border-radius:999px; background: rgba(255,255,255,0.12); overflow:hidden; margin-top:10px
+    }
+    .progress > i{
+      display:block; height:100%; background: linear-gradient(90deg, #4ade80, #a3e635); width:60%;
+      animation: load 1.4s ease-in-out infinite alternate;
+    }
+    @keyframes load { from{ filter: brightness(0.9) } to{ filter: brightness(1.2) } }
+
+    .fab{
+      position: fixed; right:22px; bottom:22px; z-index:50;
+      display:inline-flex; align-items:center; gap:10px;
+      padding:14px 16px; border-radius:14px; border:none; cursor:pointer;
+      color:#061019; background: linear-gradient(90deg, #6ee7f2, #a78bfa);
+      box-shadow: 0 20px 40px rgba(0,0,0,0.35);
+    }
+    .fab .spin{ animation: spin 2s linear infinite; opacity:.8 }
+
+    .perm-grid{
+      display:grid; gap:12px; grid-template-columns: repeat(auto-fill, minmax(250px,1fr));
+    }
+    .perm{
+      padding:14px; border-radius:14px; border: var(--glass-border); background: rgba(255,255,255,0.05);
+      display:grid; grid-template-columns: 36px 1fr auto; gap:12px; align-items:center;
+    }
+    .perm .state{ font-size:12px; color:var(--muted) }
+    .perm .ok{ color: var(--green) }
+    .perm .bad{ color: var(--red) }
+    .perm .warn{ color: var(--yellow) }
+
+    .toast{
+      position: fixed; left:50%; transform: translateX(-50%);
+      bottom:20px; z-index:60;
+      min-width:240px; max-width:calc(100% - 40px);
+      background: rgba(8,12,22,0.9); border: 1px solid rgba(255,255,255,0.14);
+      color:#eaf7ff; border-radius:12px; padding:12px 14px; box-shadow: var(--shadow);
+      opacity:0; pointer-events:none; transition: opacity 220ms ease, transform 220ms ease;
+    }
+    .toast.show{ opacity:1; transform: translate(-50%, -6px) }
+
+    dialog{
+      width:min(720px, calc(100% - 24px));
+      border:none; border-radius:16px; padding:0; overflow:hidden; color:var(--text);
+      background: linear-gradient(180deg, rgba(20,28,46,1), rgba(14,20,34,0.98));
+      box-shadow: 0 30px 80px rgba(0,0,0,0.5);
+    }
+    dialog::backdrop{ background: linear-gradient(0deg, rgba(9,12,20,0.8), rgba(9,12,20,0.6)); backdrop-filter: blur(4px) }
+    .modal-head{
+      padding:16px; border-bottom: var(--glass-border); display:flex; align-items:center; justify-content:space-between;
+    }
+    .modal-body{ padding:16px; display:grid; gap:12px }
+    .row{ display:flex; align-items:center; gap:12px }
+    .row.wrap{ flex-wrap: wrap }
+    input[type="text"], input[type="number"], select{
+      background: rgba(255,255,255,0.06); color:var(--text); border:1px solid rgba(255,255,255,0.14);
+      padding:10px 12px; border-radius:12px; outline:none; transition: border var(--fast), box-shadow var(--fast);
+    }
+    input[type="text"]:focus{ border-color: rgba(110,231,242,0.6); box-shadow: 0 0 0 6px rgba(110,231,242,0.1) }
+
+    .pill{
+      display:inline-flex; align-items:center; gap:8px; padding:6px 10px; border-radius:999px;
+      background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.14);
+    }
+    .divider{ height:1px; background: rgba(255,255,255,0.12); margin:8px 0 }
+
+    .video{
+      width:100%; height:240px; background:#0b101a; border-radius:12px; overflow:hidden; border: 1px solid rgba(255,255,255,0.12);
+    }
+    .meter{
+      height:10px; border-radius:999px; background: rgba(255,255,255,0.12);
+      overflow:hidden;
+    }
+    .meter > i{
+      display:block; height:100%; background: linear-gradient(90deg, #6ee7f2, #a78bfa); width:6%;
+      transition: width 140ms ease;
+    }
+
+    .empty{
+      border:1px dashed rgba(255,255,255,0.2); border-radius:12px; padding:18px; color:var(--muted); text-align:center
+    }
+
+    /* Responsive */
+    @media (max-width: 980px){
+      #app{ grid-template-columns: 1fr; grid-template-rows: 64px auto 1fr; grid-template-areas: "topbar" "sidebar" "main"; }
+      .sidebar{ grid-auto-flow: column; overflow:auto; height:auto; flex-direction:row; gap:10px; }
+      .brand{ min-width:260px }
+      .nav{ flex-direction:row; flex-wrap:wrap; gap:8px }
+      .spacer{ display:none }
+      .user{ display:none }
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo" aria-hidden="true"></div>
+      <div class="title">
+        <b>Smart Connect</b>
+        <span class="badge">Device Hub</span>
+      </div>
+    </div>
+
+    <nav class="nav" id="nav">
+      <button data-view="dashboard" class="active" aria-label="Dashboard">
+        <span class="icon">🏠</span> <span>Dashboard</span>
+      </button>
+      <button data-view="devices" aria-label="Devices">
+        <span class="icon">🔗</span> <span>Devices</span>
+      </button>
+      <button data-view="automations" aria-label="Automations">
+        <span class="icon">⚙️</span> <span>Automations</span>
+      </button>
+      <button data-view="permissions" aria-label="Permissions">
+        <span class="icon">🛡️</span> <span>Permissions</span>
+      </button>
+      <button data-view="settings" aria-label="Settings">
+        <span class="icon">🧩</span> <span>Settings</span>
+      </button>
+      <button data-view="about" aria-label="About">
+        <span class="icon">❓</span> <span>About</span>
+      </button>
+    </nav>
+
+    <div class="spacer"></div>
+
+    <div class="user">
+      <div class="avatar">
+        <div class="status-dot"></div>
+      </div>
+      <div>
+        <b>Guest</b>
+        <div class="small muted">Secure session</div>
+      </div>
+    </div>
+  </aside>
+
+  <header class="topbar">
+    <div class="search">
+      <span class="i">🔎</span>
+      <input id="search" placeholder="Search devices, actions, settings..." />
+    </div>
+    <div class="actions">
+      <div class="chip" id="chip-https">🔒 HTTPS required</div>
+      <button id="installBtn" class="btn secondary" title="Install as app (PWA)">⬇️ Install</button>
+      <div id="themeToggle" class="toggle" title="Theme">
+        <div class="knob"></div>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <div class="views">
+      <!-- DASHBOARD -->
+      <section id="dashboard" class="view active">
+        <div class="hero">
+          <div>
+            <h1>Connect. Control. Automate.</h1>
+            <p class="muted">Manage Bluetooth, USB, Serial, MIDI, HID devices. Request permissions when needed and keep everything in sync.</p>
+            <div class="row wrap" style="margin-top:10px; gap:8px">
+              <span class="pill">🟢 Secure Context</span>
+              <span class="pill">⚡ Real APIs (where supported)</span>
+              <span class="pill">🧠 Smart demos</span>
+            </div>
+          </div>
+          <div class="row" style="gap:10px">
+            <button class="btn" id="quickScan"><span class="spin">🛰️</span> Quick Scan</button>
+            <button class="btn ghost" id="grantAll">🛡️ Grant All</button>
+          </div>
+          <div class="wave" aria-hidden="true"></div>
+        </div>
+
+        <div class="grid" style="margin-top:12px">
+          <div class="card col-3">
+            <div class="title"><div class="dot"></div><b>Connected</b></div>
+            <div class="big" id="connectedCount">0</div>
+            <div class="muted small">Devices online</div>
+          </div>
+
+          <div class="card col-3">
+            <div class="title"><span>🔔</span><b>Notifications</b></div>
+            <div class="big" id="notifStatus">Unknown</div>
+            <div class="muted small">Permission state</div>
+          </div>
+
+          <div class="card col-3">
+            <div class="title"><span>📍</span><b>Location</b></div>
+            <div class="big" id="locCoords">—</div>
+            <div class="muted small">Last fetched</div>
+          </div>
+
+          <div class="card col-3">
+            <div class="title"><span>🔋</span><b>Battery</b></div>
+            <div class="big" id="batteryStatus">—</div>
+            <div class="muted small">Device battery (if supported)</div>
+          </div>
+
+          <div class="card col-8">
+            <div class="title"><span>🧭</span><b>Device Overview</b></div>
+            <div class="devices" id="dashDevices"></div>
+          </div>
+
+          <div class="card col-4">
+            <div class="title"><span>🌐</span><b>Environment</b></div>
+            <div class="row wrap">
+              <span class="pill">Online: <b id="netOnline">—</b></span>
+              <span class="pill">Cores: <b id="cores">—</b></span>
+              <span class="pill">Memory: <b id="mem">—</b></span>
+              <span class="pill">UA: <b id="ua">—</b></span>
+            </div>
+            <div class="divider"></div>
+            <div class="row wrap">
+              <button class="btn ghost" id="vibrate">📳 Vibrate</button>
+              <button class="btn ghost" id="wakeLock">🛑 Wake Lock</button>
+              <button class="btn ghost" id="copyLink">📋 Copy Link</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- DEVICES -->
+      <section id="devices" class="view">
+        <div class="row wrap" style="justify-content: space-between">
+          <div class="row wrap" style="gap:10px">
+            <button class="btn" id="scanBT">🧭 Scan Bluetooth</button>
+            <button class="btn ghost" id="connectSerial">🧵 Serial</button>
+            <button class="btn ghost" id="connectUSB">🔌 USB</button>
+            <button class="btn ghost" id="connectHID">🎮 HID</button>
+            <button class="btn ghost" id="connectMIDI">🎹 MIDI</button>
+          </div>
+          <div class="row" style="gap:10px">
+            <button class="btn secondary" id="addDemo">➕ Add Demo Device</button>
+            <button class="btn secondary" id="clearDevices">🗑️ Clear</button>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="devices" id="deviceGrid"></div>
+        <div id="deviceEmpty" class="empty" style="display:none">No devices yet. Scan or add a demo device.</div>
+      </section>
+
+      <!-- AUTOMATIONS -->
+      <section id="automations" class="view">
+        <div class="card">
+          <div class="title"><span>🧠</span><b>Suggested</b></div>
+          <div class="devices">
+            <div class="device">
+              <div class="row">
+                <div class="row" style="gap:10px">
+                  <div class="icon">🎧</div>
+                  <div>
+                    <div class="name">Night Quiet</div>
+                    <div class="muted small">When headphones connect after 10PM, enable Do Not Disturb</div>
+                  </div>
+                </div>
+                <label class="toggle" id="auto1"><span class="knob"></span></label>
+              </div>
+            </div>
+            <div class="device">
+              <div class="row">
+                <div class="row" style="gap:10px">
+                  <div class="icon">🚲</div>
+                  <div>
+                    <div class="name">Bike Auto-Unlock</div>
+                    <div class="muted small">When phone near your bike Bluetooth lock, unlock</div>
+                  </div>
+                </div>
+                <label class="toggle" id="auto2"><span class="knob"></span></label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="title"><span>🧪</span><b>Test Triggers</b></div>
+          <div class="row wrap">
+            <button class="btn" id="simulateConnect">Simulate Headphones Connected</button>
+            <button class="btn ghost" id="simulateNight">Set Time 22:15</button>
+            <button class="btn ghost" id="simulateNear">Simulate Near Bike</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- PERMISSIONS -->
+      <section id="permissions" class="view">
+        <div class="row" style="justify-content: space-between; align-items:center">
+          <h3 style="margin:0">Permission Center</h3>
+          <button class="btn" id="grantAll2">🛡️ Grant All</button>
+        </div>
+        <p class="muted">Grant only what you need. Some prompts require a user gesture. HTTPS is required for most device APIs.</p>
+        <div class="perm-grid" id="permGrid"></div>
+
+        <div class="grid" style="margin-top:14px">
+          <div class="card col-6">
+            <div class="title"><span>📷</span><b>Camera Preview</b></div>
+            <video id="camVideo" class="video" autoplay playsinline muted></video>
+            <div class="row wrap">
+              <button class="btn ghost" id="startCam">Start Camera</button>
+              <button class="btn secondary" id="stopCam">Stop</button>
+            </div>
+          </div>
+          <div class="card col-6">
+            <div class="title"><span>🎙️</span><b>Microphone Meter</b></div>
+            <div class="meter"><i id="micLevel" style="width:6%"></i></div>
+            <div class="row wrap" style="margin-top:10px">
+              <button class="btn ghost" id="startMic">Start Mic</button>
+              <button class="btn secondary" id="stopMic">Stop</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SETTINGS -->
+      <section id="settings" class="view">
+        <div class="grid">
+          <div class="card col-6">
+            <div class="title"><span>🎨</span><b>Appearance</b></div>
+            <div class="row wrap">
+              <label class="pill">Theme
+                <select id="themeSelect" style="margin-left:8px">
+                  <option value="auto">Auto</option>
+                  <option value="dark">Dark</option>
+                  <option value="light">Light</option>
+                </select>
+              </label>
+              <label class="pill">Reduce Motion
+                <select id="motionSelect" style="margin-left:8px">
+                  <option value="no">No</option>
+                  <option value="yes">Yes</option>
+                </select>
+              </label>
+            </div>
+          </div>
+
+          <div class="card col-6">
+            <div class="title"><span>💾</span><b>Data</b></div>
+            <div class="row wrap">
+              <button class="btn" id="exportData">⬇️ Export</button>
+              <input type="file" id="importFile" accept="application/json" style="display:none" />
+              <button class="btn ghost" id="importData">⬆️ Import</button>
+              <button class="btn secondary" id="wipeData">🗑️ Reset</button>
+            </div>
+          </div>
+
+          <div class="card col-12">
+            <div class="title"><span>📦</span><b>App</b></div>
+            <div class="row wrap">
+              <span class="pill">PWA Installable: <b id="pwaReady">No</b></span>
+              <span class="pill">Service Worker: <b id="swState">Not registered</b></span>
+              <button class="btn ghost" id="registerSW">Register SW</button>
+            </div>
+            <p class="muted small" style="margin-top:8px">To enable offline and push, place a service-worker.js at your site root. Click “Register SW”.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ABOUT -->
+      <section id="about" class="view">
+        <div class="card">
+          <div class="title"><span>ℹ️</span><b>About Smart Connect</b></div>
+          <p class="muted">This sample shows how a modern “device hub” can look and feel on the web. It uses real web APIs when available and safely degrades on unsupported browsers.</p>
+          <ul class="muted">
+            <li>Bluetooth GATT (Battery level) • USB • Serial • HID • MIDI</li>
+            <li>Camera • Microphone (with a live level meter)</li>
+            <li>Notifications • Geolocation • Clipboard • Wake Lock • Storage persistence</li>
+            <li>PWA install support and Service Worker registration helper</li>
+          </ul>
+          <p class="muted small">Note: Some APIs require specific device filters, flags, or user gestures. Use Chrome/Edge over HTTPS for best support.</p>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <button class="fab" id="fab"><span class="spin">🛰️</span> Scan</button>
+
+  <div class="toast" id="toast">Hello</div>
+</div>
+
+<!-- Device Modal -->
+<dialog id="deviceModal">
+  <div class="modal-head">
+    <div class="row">
+      <div class="icon" id="modalIcon" style="font-size:22px">🔗</div>
+      <b id="modalTitle">Device</b>
+      <span class="pill" id="modalStatus" style="margin-left:8px">Status: —</span>
+    </div>
+    <button class="btn secondary" id="closeModal">Close</button>
+  </div>
+  <div class="modal-body">
+    <div class="row wrap">
+      <label class="pill">Rename
+        <input type="text" id="renameField" style="margin-left:8px" placeholder="Device name" />
+      </label>
+      <span class="pill">Type: <b id="modalType" style="margin-left:6px">—</b></span>
+      <span class="pill">Battery: <b id="modalBattery" style="margin-left:6px">—</b></span>
+      <span class="pill">Last Seen: <b id="modalSeen" style="margin-left:6px">—</b></span>
+    </div>
+
+    <div class="divider"></div>
+    <div class="row wrap">
+      <button class="btn" id="btnConnect">🔌 Connect</button>
+      <button class="btn ghost" id="btnDisconnect">❌ Disconnect</button>
+      <button class="btn ghost" id="btnReadBattery">🔋 Read Battery</button>
+      <button class="btn ghost" id="btnRing">📳 Ring</button>
+      <button class="btn ghost" id="btnLocate">📍 Locate</button>
+      <button class="btn secondary" id="btnRemove">🗑️ Remove</button>
+    </div>
+  </div>
+</dialog>
+
+<script>
+(() => {
+  // State
+  const state = {
+    theme: localStorage.getItem('theme') || 'auto',
+    reduceMotion: localStorage.getItem('reduceMotion') || 'no',
+    devices: loadDevices(),
+    selectedId: null,
+    btConnected: 0,
+    pendingInstall: null,
+    wakeLock: null,
+    streams: { cam: null, mic: null },
+    analytics: { auto1: false, auto2: false }
+  };
+
+  // Utilities
+  const $ = sel => document.querySelector(sel);
+  const $$ = sel => [...document.querySelectorAll(sel)];
+  const isSecure = location.protocol === 'https:' || location.hostname === 'localhost';
+  const toast = (msg, ms = 2000) => {
+    const t = $('#toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), ms);
+  };
+  function saveDevices() {
+    localStorage.setItem('smartconnect.devices', JSON.stringify(state.devices));
+    renderDevices();
+  }
+  function loadDevices() {
+    try {
+      return JSON.parse(localStorage.getItem('smartconnect.devices')||'[]');
+    } catch { return []; }
+  }
+  function uid() { return Math.random().toString(36).slice(2,10); }
+  function fmtTime(ts){
+    if(!ts) return '—';
+    const d = new Date(ts);
+    return d.toLocaleString();
+  }
+  function updateConnectedCount() {
+    const n = state.devices.filter(d => d.connected).length;
+    state.btConnected = n;
+    $('#connectedCount').textContent = n;
+  }
+  function confetti() {
+    const N = 40;
+    const frag = document.createDocumentFragment();
+    for(let i=0;i<N;i++){
+      const s = document.createElement('span');
+      const size = 6 + Math.random()*8;
+      s.style.position='fixed';
+      s.style.left = (10 + Math.random()*80) + 'vw';
+      s.style.top = '-10px';
+      s.style.width = size+'px';
+      s.style.height = size+'px';
+      s.style.borderRadius = '2px';
+      s.style.background = ['#6ee7f2','#a78bfa','#4ade80','#facc15'][i%4];
+      s.style.boxShadow = '0 6px 20px rgba(0,0,0,0.3)';
+      s.style.zIndex = 9999;
+      s.style.pointerEvents = 'none';
+      document.body.appendChild(s);
+      const duration = 1200 + Math.random()*1200;
+      s.animate([
+        { transform: 'translateY(0) rotate(0deg)', opacity:1 },
+        { transform: `translateY(${80+Math.random()*70}vh) rotate(${180+Math.random()*360}deg)`, opacity: 1 }
+      ], { duration, easing:'cubic-bezier(.2,.8,.2,1)' }).finished.then(()=> s.remove());
+      frag.appendChild(s);
+    }
+    document.body.appendChild(frag);
+  }
+
+  // Theme and motion
+  const themeSelect = $('#themeSelect');
+  themeSelect.value = state.theme;
+  const themeToggle = $('#themeToggle');
+  themeToggle.classList.toggle('active', (state.theme==='light'));
+  const applyTheme = () => {
+    const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    if(state.theme==='dark' || (state.theme==='auto' && prefersDark)){
+      document.documentElement.style.colorScheme = 'dark';
+      document.body.style.backgroundBlendMode = 'normal';
+    } else {
+      document.documentElement.style.colorScheme = 'light';
+      // Light-ish mode fallback (still stylish)
+      document.body.style.background = 'linear-gradient(160deg, #f7fbff, #eef2ff)';
+      document.body.style.color = '#061019';
+    }
+  };
+  applyTheme();
+  themeSelect.addEventListener('change', () => {
+    state.theme = themeSelect.value;
+    localStorage.setItem('theme', state.theme);
+    applyTheme();
+    toast('Theme updated');
+  });
+  themeToggle.addEventListener('click', () => {
+    if(state.theme==='light') {
+      state.theme='dark';
+    } else {
+      state.theme='light';
+    }
+    localStorage.setItem('theme', state.theme);
+    themeSelect.value = state.theme;
+    themeToggle.classList.toggle('active', state.theme==='light');
+    applyTheme();
+  });
+  const motionSelect = $('#motionSelect');
+  motionSelect.value = state.reduceMotion;
+  motionSelect.addEventListener('change', () => {
+    state.reduceMotion = motionSelect.value;
+    localStorage.setItem('reduceMotion', state.reduceMotion);
+    document.documentElement.style.setProperty('--slow', state.reduceMotion==='yes' ? '0ms' : '480ms cubic-bezier(.2,.8,.2,1)');
+    document.documentElement.style.setProperty('--fast', state.reduceMotion==='yes' ? '0ms' : '200ms cubic-bezier(.2,.8,.2,1)');
+    toast('Motion preference saved');
+  });
+
+  // Router
+  $$('#nav button').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      $$('#nav button').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      const view = btn.dataset.view;
+      $$('.view').forEach(v=>v.classList.remove('active'));
+      $('#'+view).classList.add('active');
+    });
+  });
+
+  // Search
+  $('#search').addEventListener('input', e=>{
+    const q = e.target.value.toLowerCase();
+    $$('#deviceGrid .device').forEach(card=>{
+      const name = card.dataset.name?.toLowerCase() || '';
+      card.style.display = name.includes(q) ? '' : 'none';
+    });
+  });
+
+  // Environment info
+  $('#netOnline').textContent = navigator.onLine ? 'Yes' : 'No';
+  window.addEventListener('online', ()=> $('#netOnline').textContent='Yes');
+  window.addEventListener('offline', ()=> $('#netOnline').textContent='No');
+  $('#cores').textContent = navigator.hardwareConcurrency || '—';
+  $('#mem').textContent = (navigator.deviceMemory? navigator.deviceMemory+' GB' : '—');
+  $('#ua').textContent = navigator.userAgentData?.brands?.map(b=>b.brand).join(', ') || navigator.userAgent;
+
+  // HTTPS chip
+  const chipHttps = $('#chip-https');
+  chipHttps.textContent = isSecure ? '🔒 Secure Context' : '⚠️ Use HTTPS for full features';
+  chipHttps.style.background = isSecure ? 'rgba(110,231,242,0.12)' : 'rgba(250,204,21,0.12)';
+
+  // PWA install
+  let deferredPrompt = null;
+  window.addEventListener('beforeinstallprompt', (e)=>{
+    e.preventDefault();
+    deferredPrompt = e;
+    $('#pwaReady').textContent = 'Yes';
+    $('#installBtn').disabled = false;
+  });
+  $('#installBtn').addEventListener('click', async ()=>{
+    if(!deferredPrompt) return toast('Not installable yet');
+    deferredPrompt.prompt();
+    const { outcome } = await deferredPrompt.userChoice;
+    toast(outcome === 'accepted' ? 'App installed' : 'Install dismissed');
+    deferredPrompt = null;
+  });
+
+  // Service Worker registration helper
+  $('#registerSW').addEventListener('click', async ()=>{
+    if(!('serviceWorker' in navigator)) return toast('Service Worker unsupported');
+    try {
+      const reg = await navigator.serviceWorker.register('/service-worker.js');
+      $('#swState').textContent = 'Registered';
+      toast('Service Worker registered');
+    } catch(e){
+      toast('SW registration failed (needs /service-worker.js)');
+      console.warn(e);
+    }
+  });
+
+  // Clipboard copy
+  $('#copyLink').addEventListener('click', async ()=>{
+    try{
+      await navigator.clipboard.writeText(location.href);
+      toast('Link copied');
+    } catch(e){
+      toast('Clipboard blocked');
+    }
+  });
+
+  // Wake Lock
+  $('#wakeLock').addEventListener('click', async ()=>{
+    try{
+      if(!('wakeLock' in navigator)) throw new Error('No WakeLock');
+      if(state.wakeLock) { await state.wakeLock.release(); state.wakeLock = null; toast('Wake Lock released'); return; }
+      state.wakeLock = await navigator.wakeLock.request('screen');
+      state.wakeLock.addEventListener('release', ()=> toast('Wake Lock released'));
+      toast('Wake Lock acquired');
+    } catch(e){
+      toast('Wake Lock unsupported');
+    }
+  });
+
+  // Vibrate
+  $('#vibrate').addEventListener('click', ()=> navigator.vibrate?.([240,120,240,120,400]));
+
+  // Battery API
+  if('getBattery' in navigator){
+    navigator.getBattery().then(b=>{
+      const set = ()=> $('#batteryStatus').textContent = Math.round(b.level*100)+'%'+(b.charging?' ⚡':'');
+      set(); b.addEventListener('levelchange', set); b.addEventListener('chargingchange', set);
+    });
+  } else {
+    $('#batteryStatus').textContent = 'N/A';
+  }
+
+  // Location quick fetch
+  async function quickLocation() {
+    if(!navigator.geolocation) return $('#locCoords').textContent='N/A';
+    navigator.geolocation.getCurrentPosition(
+      pos => $('#locCoords').textContent = pos.coords.latitude.toFixed(5)+', '+pos.coords.longitude.toFixed(5),
+      _ => $('#locCoords').textContent = 'Denied'
+    );
+  }
+  quickLocation();
+
+  // Devices rendering
+  function deviceIcon(type='generic'){
+    const map = { headphones:'🎧', watch:'⌚', bike:'🚲', speaker:'🔊', phone:'📱', keyboard:'⌨️', gamepad:'🎮', midi:'🎹', serial:'🧵', usb:'🔌', generic:'🔗' };
+    return map[type] || map.generic;
+  }
+  function renderDevices(){
+    const grid = $('#deviceGrid');
+    const dash = $('#dashDevices');
+    grid.innerHTML = '';
+    dash.innerHTML = '';
+    const list = state.devices;
+    if(list.length===0){
+      $('#deviceEmpty').style.display = '';
+    } else {
+      $('#deviceEmpty').style.display = 'none';
+    }
+    list.forEach(d=>{
+      const card = document.createElement('div');
+      card.className = 'device';
+      card.dataset.id = d.id;
+      card.dataset.name = d.name;
+      card.innerHTML = `
+        <div class="row">
+          <div class="row" style="gap:10px">
+            <div class="icon">${deviceIcon(d.type)}</div>
+            <div>
+              <div class="name">${d.name}</div>
+              <div class="meta">
+                <span>${d.type}</span>
+                <span>• ${d.connected ? 'Connected' : 'Disconnected'}</span>
+                <span>• ${(d.battery ?? '—')}%</span>
+              </div>
+            </div>
+          </div>
+          <span class="badge">${d.capabilities?.join(', ')||'—'}</span>
+        </div>
+        <div class="progress"><i style="width:${Math.min(100, Math.max(8, (d.battery || 40)))}%"></i></div>
+      `;
+      card.addEventListener('click', ()=> openDeviceModal(d.id));
+      grid.appendChild(card);
+
+      // Dashboard mini card
+      const mini = document.createElement('div');
+      mini.className='device';
+      mini.style.minWidth='220px';
+      mini.innerHTML = `
+        <div class="row">
+          <div class="row" style="gap:10px">
+            <div class="icon">${deviceIcon(d.type)}</div>
+            <div>
+              <div class="name">${d.name}</div>
+              <div class="meta"><span>${d.connected ? '🟢' : '🔴'}</span><span>${d.battery??'—'}%</span></div>
+            </div>
+          </div>
+        </div>
+      `;
+      dash.appendChild(mini);
+    });
+    updateConnectedCount();
+  }
+
+  // Demo devices if empty
+  if(state.devices.length === 0){
+    state.devices.push(
+      { id:uid(), name:'Moto Buds (Demo)', type:'headphones', connected:false, battery:78, lastSeen:Date.now(), capabilities:['bluetooth'] },
+      { id:uid(), name:'Smart Watch (Demo)', type:'watch', connected:false, battery:52, lastSeen:Date.now(), capabilities:['bluetooth'] },
+      { id:uid(), name:'Home Speaker (Demo)', type:'speaker', connected:false, battery:100, lastSeen:Date.now(), capabilities:['bluetooth', 'wifi'] }
+    );
+    saveDevices();
+  }
+  renderDevices();
+
+  // Device Modal
+  const modal = $('#deviceModal');
+  $('#closeModal').addEventListener('click', () => modal.close());
+  function openDeviceModal(id){
+    const d = state.devices.find(x=>x.id===id);
+    if(!d) return;
+    state.selectedId = id;
+    $('#modalIcon').textContent = deviceIcon(d.type);
+    $('#modalTitle').textContent = d.name;
+    $('#modalType').textContent = d.type;
+    $('#modalBattery').textContent = d.battery!=null ? d.battery+'%' : '—';
+    $('#modalSeen').textContent = fmtTime(d.lastSeen);
+    $('#renameField').value = d.name;
+    $('#modalStatus').textContent = 'Status: '+(d.connected?'Connected':'Disconnected');
+    modal.showModal();
+  }
+  $('#renameField').addEventListener('input', e=>{
+    const d = state.devices.find(x=>x.id===state.selectedId);
+    if(!d) return;
+    d.name = e.target.value;
+    $('#modalTitle').textContent = d.name;
+    saveDevices();
+  });
+  $('#btnRemove').addEventListener('click', ()=>{
+    state.devices = state.devices.filter(x=>x.id!==state.selectedId);
+    saveDevices();
+    modal.close();
+    toast('Device removed');
+  });
+  $('#btnConnect').addEventListener('click', async ()=>{
+    const d = state.devices.find(x=>x.id===state.selectedId);
+    if(!d) return;
+    // Try to connect via Bluetooth if possible
+    if(d.btDevice){
+      try{
+        const server = await d.btDevice.gatt.connect();
+        d.connected = !!server.connected;
+        toast('Connected to '+d.name);
+        $('#modalStatus').textContent = 'Status: Connected';
+        d.lastSeen = Date.now();
+        saveDevices();
+      } catch(e){ toast('Connect failed') }
+      return;
+    }
+    d.connected = true;
+    d.lastSeen = Date.now();
+    saveDevices();
+    $('#modalStatus').textContent = 'Status: Connected';
+    toast('Connected (demo)');
+  });
+  $('#btnDisconnect').addEventListener('click', ()=>{
+    const d = state.devices.find(x=>x.id===state.selectedId);
+    if(!d) return;
+    try{ d.btDevice?.gatt?.disconnect(); }catch{}
+    d.connected = false;
+    d.lastSeen = Date.now();
+    saveDevices();
+    $('#modalStatus').textContent = 'Status: Disconnected';
+    toast('Disconnected');
+  });
+  $('#btnRing').addEventListener('click', ()=> navigator.vibrate?.([200,80,200,80,400]));
+  $('#btnLocate').addEventListener('click', ()=> quickLocation());
+  $('#btnReadBattery').addEventListener('click', async ()=>{
+    const d = state.devices.find(x=>x.id===state.selectedId);
+    if(!d) return;
+    if(d.btDevice){
+      try{
+        const server = d.btDevice.gatt.connected ? d.btDevice.gatt : await d.btDevice.gatt.connect();
+        const svc = await server.getPrimaryService('battery_service');
+        const chr = await svc.getCharacteristic('battery_level');
+        const val = await chr.readValue();
+        const pct = val.getUint8(0);
+        d.battery = pct;
+        $('#modalBattery').textContent = pct+'%';
+        saveDevices();
+        toast('Battery: '+pct+'%');
+      } catch(e){
+        toast('Battery read failed');
+      }
+    } else {
+      toast('No GATT device linked (using demo)');
+    }
+  });
+
+  // Device actions toolbar
+  $('#addDemo').addEventListener('click', ()=>{
+    const types = ['headphones','watch','bike','speaker','keyboard','gamepad','phone'];
+    const t = types[Math.floor(Math.random()*types.length)];
+    const dev = { id:uid(), name: (t==='bike'?'Smart ':'')+t.charAt(0).toUpperCase()+t.slice(1)+' '+Math.floor(Math.random()*90+10), type:t, connected:false, battery:Math.floor(Math.random()*80+10), lastSeen:Date.now(), capabilities:['bluetooth'] };
+    state.devices.push(dev);
+    saveDevices();
+    confetti();
+    toast('Demo device added');
+  });
+  $('#clearDevices').addEventListener('click', ()=>{
+    if(confirm('Remove all devices?')){
+      state.devices = [];
+      saveDevices();
+      renderDevices();
+      toast('Devices cleared');
+    }
+  });
+
+  // Bluetooth scan
+  async function scanBluetooth(){
+    if(!isSecure) return toast('Use HTTPS for Bluetooth');
+    if(!navigator.bluetooth) return toast('Web Bluetooth unsupported');
+    try{
+      const device = await navigator.bluetooth.requestDevice({
+        // Use acceptAll for demo; services included for battery/info
+        acceptAllDevices: true,
+        optionalServices: ['battery_service', 'device_information']
+      });
+      const exists = state.devices.find(d=>d.btDevice?.id===device.id);
+      const name = device.name || 'Unknown Device';
+      const obj = exists || {
+        id: uid(),
+        name,
+        type: guessType(name),
+        connected: false,
+        battery: null,
+        lastSeen: Date.now(),
+        capabilities: ['bluetooth'],
+        btDevice: device
+      };
+      obj.btDevice = device;
+      obj.lastSeen = Date.now();
+      device.addEventListener('gattserverdisconnected', ()=>{
+        obj.connected = false; obj.lastSeen = Date.now(); saveDevices();
+        toast(name+' disconnected');
+      });
+      if(!exists) state.devices.push(obj);
+      saveDevices();
+      toast('Added '+name);
+      // Optional: connect and read battery
+      try{
+        const server = await device.gatt.connect();
+        obj.connected = !!server.connected;
+        const svc = await server.getPrimaryService('battery_service');
+        const chr = await svc.getCharacteristic('battery_level');
+        const val = await chr.readValue();
+        obj.battery = val.getUint8(0);
+        obj.lastSeen = Date.now();
+        saveDevices();
+        toast('Battery '+obj.battery+'%');
+      } catch(_){/* ignore */}
+    } catch(e){
+      if(e?.message?.includes('User cancelled')) return;
+      console.warn(e); toast('Scan cancelled or failed');
+    }
+  }
+  function guessType(name=''){
+    name = name.toLowerCase();
+    if(name.includes('bud')||name.includes('head')||name.includes('ear')) return 'headphones';
+    if(name.includes('watch')) return 'watch';
+    if(name.includes('bike')) return 'bike';
+    if(name.includes('speaker')||name.includes('sound')||name.includes('home')) return 'speaker';
+    if(name.includes('key')) return 'keyboard';
+    if(name.includes('pad')||name.includes('game')) return 'gamepad';
+    if(name.includes('phone')||name.includes('pixel')||name.includes('moto')) return 'phone';
+    return 'generic';
+  }
+  $('#scanBT').addEventListener('click', scanBluetooth);
+  $('#quickScan').addEventListener('click', scanBluetooth);
+  $('#fab').addEventListener('click', scanBluetooth);
+
+  // Serial
+  $('#connectSerial').addEventListener('click', async ()=>{
+    if(!isSecure) return toast('HTTPS required');
+    if(!('serial' in navigator)) return toast('Serial unsupported');
+    try{
+      const port = await navigator.serial.requestPort();
+      await port.open({ baudRate: 9600 });
+      const dev = { id:uid(), name:'Serial Port', type:'serial', connected:true, battery:null, lastSeen:Date.now(), capabilities:['serial'], port };
+      state.devices.push(dev); saveDevices();
+      toast('Serial connected');
+    } catch(e){ toast('Serial canceled/failed') }
+  });
+
+  // USB
+  $('#connectUSB').addEventListener('click', async ()=>{
+    if(!isSecure) return toast('HTTPS required');
+    if(!('usb' in navigator)) return toast('USB unsupported');
+    try{
+      // WebUSB requires filters; add common vendors (Logitech, Google, Motorola)
+      const filters = [{ vendorId: 0x046D }, { vendorId: 0x18D1 }, { vendorId: 0x22B8 }];
+      const device = await navigator.usb.requestDevice({ filters });
+      await device.open(); // Might require selectConfiguration, claimInterface depending on device
+      const dev = { id:uid(), name: device.productName || 'USB Device', type:'usb', connected:true, battery:null, lastSeen:Date.now(), capabilities:['usb'], usbDevice: device };
+      state.devices.push(dev); saveDevices();
+      toast('USB connected: '+dev.name);
+    } catch(e){ toast('USB canceled/failed') }
+  });
+
+  // HID
+  $('#connectHID').addEventListener('click', async ()=>{
+    if(!isSecure) return toast('HTTPS required');
+    if(!('hid' in navigator)) return toast('HID unsupported');
+    try{
+      const devices = await navigator.hid.requestDevice({
+        filters: [
+          // Generic HID usage example (keyboard/gamepad usage pages)
+          { usagePage: 0x01 }, { usagePage: 0x07 }, { usagePage: 0x05 }
+        ]
+      });
+      if(!devices?.length) return toast('No HID selected');
+      const d = devices[0];
+      await d.open();
+      const dev = { id:uid(), name: d.productName || 'HID Device', type: guessType(d.productName||'') || 'keyboard', connected:true, battery:null, lastSeen:Date.now(), capabilities:['hid'], hidDevice: d };
+      state.devices.push(dev); saveDevices();
+      toast('HID connected: '+dev.name);
+    } catch(e){ toast('HID canceled/failed') }
+  });
+
+  // MIDI
+  $('#connectMIDI').addEventListener('click', async ()=>{
+    if(!('requestMIDIAccess' in navigator)) return toast('MIDI unsupported');
+    try{
+      const access = await navigator.requestMIDIAccess({ sysex:true });
+      const inputs = [...access.inputs.values()];
+      const name = inputs[0]?.name || 'MIDI Device';
+      const dev = { id:uid(), name, type:'midi', connected:true, battery:null, lastSeen:Date.now(), capabilities:['midi'] };
+      state.devices.push(dev); saveDevices();
+      toast('MIDI ready');
+    } catch(e){ toast('MIDI failed') }
+  });
+
+  // CAMERA
+  $('#startCam').addEventListener('click', async ()=>{
+    try{
+      const stream = await navigator.mediaDevices.getUserMedia({ video:true, audio:false });
+      state.streams.cam = stream;
+      $('#camVideo').srcObject = stream;
+      toast('Camera started');
+    } catch(e){ toast('Camera blocked') }
+  });
+  $('#stopCam').addEventListener('click', ()=>{
+    state.streams.cam?.getTracks().forEach(t=>t.stop());
+    $('#camVideo').srcObject = null;
+    toast('Camera stopped');
+  });
+
+  // MIC Meter
+  let micAnim = null;
+  $('#startMic').addEventListener('click', async ()=>{
+    try{
+      const stream = await navigator.mediaDevices.getUserMedia({ audio:true, video:false });
+      state.streams.mic = stream;
+      const ctx = new (window.AudioContext||window.webkitAudioContext)();
+      const src = ctx.createMediaStreamSource(stream);
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 256;
+      src.connect(analyser);
+      const data = new Uint8Array(analyser.frequencyBinCount);
+      const bar = $('#micLevel');
+      function loop(){
+        analyser.getByteTimeDomainData(data);
+        let sum=0;
+        for(const x of data){ const v=(x-128)/128; sum += v*v; }
+        const rms = Math.sqrt(sum/data.length);
+        const pct = Math.min(100, Math.max(6, Math.round(rms*180)));
+        bar.style.width = pct+'%';
+        micAnim = requestAnimationFrame(loop);
+      }
+      loop();
+      toast('Mic started');
+    } catch(e){ toast('Mic blocked') }
+  });
+  $('#stopMic').addEventListener('click', ()=>{
+    state.streams.mic?.getTracks().forEach(t=>t.stop());
+    cancelAnimationFrame(micAnim); micAnim=null;
+    $('#micLevel').style.width='6%';
+    toast('Mic stopped');
+  });
+
+  // Permissions Center
+  const PERMS = [
+    { id:'notifications', label:'Notifications', icon:'🔔', check: async()=> Notification?.permission ?? 'unsupported', request: async()=> await Notification.requestPermission() },
+    { id:'geolocation', label:'Location', icon:'📍', check: async()=> await getPerm('geolocation'), request: async()=> new Promise((res)=> navigator.geolocation.getCurrentPosition(()=>res('granted'), ()=>res('denied'))) },
+    { id:'bluetooth', label:'Bluetooth', icon:'🧭', check: async()=> 'prompt', request: scanBluetooth },
+    { id:'camera', label:'Camera', icon:'📷', check: async()=> await getPerm('camera'), request: async()=> navigator.mediaDevices.getUserMedia({video:true}).then(s=>{ s.getTracks().forEach(t=>t.stop()); return 'granted';}, _=>'denied') },
+    { id:'microphone', label:'Microphone', icon:'🎙️', check: async()=> await getPerm('microphone'), request: async()=> navigator.mediaDevices.getUserMedia({audio:true}).then(s=>{ s.getTracks().forEach(t=>t.stop()); return 'granted';}, _=>'denied') },
+    { id:'midi', label:'MIDI', icon:'🎹', check: async()=> 'prompt', request: async()=> navigator.requestMIDIAccess().then(()=> 'granted').catch(()=> 'denied') },
+    { id:'serial', label:'Serial', icon:'🧵', check: async()=> 'prompt', request: async()=> $('#connectSerial').click() },
+    { id:'usb', label:'USB', icon:'🔌', check: async()=> 'prompt', request: async()=> $('#connectUSB').click() },
+    { id:'hid', label:'HID', icon:'🎮', check: async()=> 'prompt', request: async()=> $('#connectHID').click() },
+    { id:'clipboard', label:'Clipboard', icon:'📋', check: async()=> await getPerm('clipboard-read'), request: async()=> { try{ await navigator.clipboard.readText(); return 'granted'; } catch{ try{ await navigator.clipboard.writeText(''); return 'granted'; } catch{ return 'denied'; } } } },
+    { id:'idle-detection', label:'Idle Detection', icon:'💤', check: async()=> await getPerm('idle-detection'), request: async()=> { try{ const p = await IdleDetector.requestPermission(); return p; } catch{ return 'denied' } } },
+    { id:'storage', label:'Persistent Storage', icon:'🗂️', check: async()=> (await navigator.storage?.persisted?.())?'granted':'prompt', request: async()=> (await navigator.storage?.persist?.())?'granted':'denied' },
+    { id:'wakelock', label:'Wake Lock', icon:'🛑', check: async()=> 'prompt', request: async()=> $('#wakeLock').click() }
+  ];
+
+  async function getPerm(name){
+    try{
+      const p = await navigator.permissions.query({ name });
+      return p.state; // 'granted'|'prompt'|'denied'
+    } catch{ return 'prompt' }
+  }
+  async function renderPerms(){
+    const wrap = $('#permGrid'); wrap.innerHTML='';
+    for(const p of PERMS){
+      const state = await p.check();
+      const row = document.createElement('div');
+      row.className='perm';
+      row.innerHTML = `
+        <div>${p.icon}</div>
+        <div>
+          <div><b>${p.label}</b></div>
+          <div class="state ${state==='granted'?'ok':state==='denied'?'bad':'warn'}">State: ${state}</div>
+        </div>
+        <button class="btn ${state==='granted'?'secondary':'ghost'}">Request</button>
+      `;
+      const btn = row.querySelector('button');
+      btn.addEventListener('click', async ()=>{
+        try{
+          const res = await p.request();
+          toast(p.label+' requested');
+        } catch(e){ toast(p.label+' failed'); }
+        renderPerms();
+      });
+      wrap.appendChild(row);
+    }
+  }
+  renderPerms();
+
+  async function grantAll(){
+    for(const p of PERMS){
+      try{ await p.request(); } catch{}
+    }
+    renderPerms();
+    confetti();
+    toast('Requested all supported permissions');
+  }
+  $('#grantAll').addEventListener('click', grantAll);
+  $('#grantAll2').addEventListener('click', grantAll);
+
+  // Automations
+  const auto1 = $('#auto1'), auto2 = $('#auto2');
+  function toggle(el){ el.classList.toggle('active'); }
+  auto1.addEventListener('click', ()=>{ toggle(auto1); state.analytics.auto1 = auto1.classList.contains('active'); toast('Night Quiet '+(state.analytics.auto1?'enabled':'disabled')); });
+  auto2.addEventListener('click', ()=>{ toggle(auto2); state.analytics.auto2 = auto2.classList.contains('active'); toast('Bike Auto-Unlock '+(state.analytics.auto2?'enabled':'disabled')); });
+  $('#simulateConnect').addEventListener('click', ()=> {
+    if(state.analytics.auto1){
+      const hr = new Date().getHours();
+      if(hr>=22 || hr<6){ toast('DND Enabled (simulated)'); }
+      else toast('Headphones connected (not night)');
+    } else toast('Automation disabled');
+  });
+  $('#simulateNight').addEventListener('click', ()=> toast('Time set to 22:15 (simulated)'));
+  $('#simulateNear').addEventListener('click', ()=> {
+    if(state.analytics.auto2) toast('Bike unlocked (simulated)');
+    else toast('Automation disabled');
+  });
+
+  // Search results update after device changes
+  const dashObserver = new MutationObserver(()=> {
+    // Keep connected count accurate if needed
+    updateConnectedCount();
+  });
+
+  dashObserver.observe($('#deviceGrid'), { childList:true, subtree:true });
+
+  // Quick actions
+  $('#quickScan').addEventListener('click', scanBluetooth);
+
+  // Update notification status
+  function updateNotifStatus(){
+    $('#notifStatus').textContent = Notification?.permission || 'unsupported';
+  }
+  updateNotifStatus();
+
+  // FAB ripple effect?
+  // Already animated via emoji spin.
+
+  // Data Export/Import
+  $('#exportData').addEventListener('click', ()=>{
+    const data = { devices: state.devices, theme: state.theme, reduceMotion: state.reduceMotion, t: Date.now() };
+    const blob = new Blob([JSON.stringify(data,null,2)], { type:'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'smart-connect-backup.json';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+  $('#importData').addEventListener('click', ()=> $('#importFile').click());
+  $('#importFile').addEventListener('change', async e=>{
+    const f = e.target.files[0]; if(!f) return;
+    const txt = await f.text();
+    try{
+      const data = JSON.parse(txt);
+      if(Array.isArray(data.devices)) state.devices = data.devices;
+      if(data.theme) { state.theme = data.theme; localStorage.setItem('theme', state.theme); themeSelect.value = state.theme; applyTheme(); }
+      if(data.reduceMotion) { state.reduceMotion = data.reduceMotion; localStorage.setItem('reduceMotion', state.reduceMotion); motionSelect.value = state.reduceMotion; }
+      saveDevices();
+      renderDevices();
+      toast('Data imported');
+    } catch{ toast('Invalid backup file') }
+  });
+  $('#wipeData').addEventListener('click', ()=>{
+    if(confirm('Reset all data and demo devices?')){
+      localStorage.clear();
+      state.devices = [];
+      saveDevices();
+      renderDevices();
+      toast('Data cleared');
+    }
+  });
+
+  // Device orientation permission (iOS)
+  document.addEventListener('click', async function once(){
+    if(typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function'){
+      try{ await DeviceMotionEvent.requestPermission(); } catch {}
+    }
+    document.removeEventListener('click', once);
+  }, { once:true });
+
+  // Initial connected count
+  updateConnectedCount();
+})();
+</script>
+
+<!--
+Service Worker starter (save as /service-worker.js at your site root):
+
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open('smart-connect-v1').then(c => c.addAll([
+    '/', '/index.html' // add other assets if you split files
+  ])));
+});
+self.addEventListener('activate', e => self.clients.claim());
+self.addEventListener('fetch', e => {
+  e.respondWith(caches.match(e.request).then(r => r || fetch(e.request)));
+});
+
+-->
+</body>
+</html>
